@@ -56,6 +56,17 @@ object Steps {
         return get(date)
     }
 
+    /** Forget all past step counts but keep the sensor position, so counting carries on correctly from now. */
+    @Synchronized
+    fun clearHistory(ctx: Context) {
+        init(ctx)
+        val p = prefs!!
+        val e = p.edit()
+        p.all.keys.filter { it.startsWith("d_") || it.startsWith("h_") }.forEach { e.remove(it) }
+        e.commit()
+        _tick.value = System.currentTimeMillis()
+    }
+
     fun get(date: String): Int = prefs?.getInt("d_$date", 0) ?: 0
     fun today(): Int = get(Day.today().toString())
 

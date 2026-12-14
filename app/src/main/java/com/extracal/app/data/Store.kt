@@ -127,6 +127,19 @@ object Store {
         s.withDay(old.copy(weight = weight, photos = photos, mood = mood, note = note.trim(), filed = true))
     }
 
+    // ---------------- reset ----------------
+    /** Wipes every log, saved food, photo and setting so tracking starts again from the setup screen. */
+    fun resetAll(ctx: Context) {
+        synchronized(this) {
+            init(ctx)
+            prefs?.edit()?.clear()?.commit()
+            File(ctx.filesDir, "photos").deleteRecursively()
+            Steps.clearHistory(ctx)
+            _state.value = AppState()
+        }
+        sideEffects(ctx)   // cancels reminders and stops the pedometer until setup is done again
+    }
+
     // ---------------- json ----------------
     private fun encode(s: AppState): JSONObject {
         val p = s.profile

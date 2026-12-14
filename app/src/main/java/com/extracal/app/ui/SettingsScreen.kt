@@ -14,13 +14,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -211,8 +214,36 @@ fun SettingsScreen(s: AppState, onBack: () -> Unit) {
                 }
             }
 
+            // ---------- start over ----------
+            var confirmReset by remember { mutableStateOf(false) }
+            Card(Modifier.fillMaxWidth()) {
+                Text("Restart tracking", style = T.H2.copy(fontSize = 16.sp))
+                Text("Deletes every logged extra, workout, step count, photo, journal entry and saved food, then shows the setup screen again.",
+                    style = T.Small)
+                Spacer(Modifier.height(12.dp))
+                OutlineButton("Restart from Day 1", Modifier.fillMaxWidth(), icon = Icons.Rounded.DeleteForever) { confirmReset = true }
+            }
+            if (confirmReset) {
+                AlertDialog(
+                    onDismissRequest = { confirmReset = false },
+                    title = { Text("Delete everything?", style = T.H2) },
+                    text = { Text("All your Extra Cal data on this phone will be erased. This can't be undone.", style = T.BodyReg) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmReset = false
+                            Store.resetAll(ctx)
+                            Toast.makeText(ctx, "All data deleted. Set up again to start tracking.", Toast.LENGTH_LONG).show()
+                        }) { Text("Delete all", style = T.Body.copy(color = C.Red)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmReset = false }) { Text("Cancel", style = T.Body.copy(color = C.Text2)) }
+                    },
+                    containerColor = C.Card
+                )
+            }
+
             Text("Your day runs from 4 AM to 4 AM, so the 12 AM and 3 AM water and late-night snacks count for the day you're still in. " +
-                "All data stays on this phone.", style = T.Small, modifier = Modifier.padding(horizontal = 4.dp))
+                "All data stays on this phone (and your phone's Google backup). To start over, use Restart from Day 1 above.", style = T.Small, modifier = Modifier.padding(horizontal = 4.dp))
             Spacer(Modifier.height(16.dp))
         }
     }
