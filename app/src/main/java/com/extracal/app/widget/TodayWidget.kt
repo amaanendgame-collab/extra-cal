@@ -19,7 +19,7 @@ import com.extracal.app.ui.MainActivity
 
 /**
  * Home-screen widget (4×3): today's steps or km, water, active time and extra kcal with progress bars;
- * +10 min buttons for Sports / Walk-Run / Lifting; +/− water, undo, and +Extra (opens the add screen).
+ * +10 min buttons for Sports / Walk-Run / Lifting; + Water, + Extra (opens the add screen) and Undo (steps back through today's taps).
  * Light/dark follows the phone's setting through the values-night colours.
  */
 class TodayWidget : AppWidgetProvider() {
@@ -31,36 +31,34 @@ class TodayWidget : AppWidgetProvider() {
         super.onReceive(ctx, intent)
         Store.init(ctx)
         Steps.init(ctx)
-        val prefs = ctx.getSharedPreferences("extracal_widget", Context.MODE_PRIVATE)
         when (intent.action) {
             Widgets.A_WATER -> {
                 Store.addWater(ctx, 1)
-                prefs.edit().putString("last", "water").apply()
+                Widgets.push(ctx, "water")
                 toast(ctx, "Water · ${Store.now.today.water} of ${Store.now.settings.waterGoal}")
-            }
-            Widgets.A_WATER_MINUS -> {
-                Store.addWater(ctx, -1)
-                prefs.edit().remove("last").apply()
             }
             Widgets.A_ADD10 -> {
                 val type = intent.getStringExtra(Widgets.X_TYPE) ?: WorkoutType.SPORTS
                 Store.addQuickMinutes(ctx, type, 10)
-                prefs.edit().putString("last", "min:$type").apply()
+                Widgets.push(ctx, "min:$type")
                 val total = Store.now.today.workouts.filter { it.type == type }.sumOf { it.minutes }
                 toast(ctx, "+10 min ${WorkoutType.label(type)} · ${Fmt.duration(total)} today")
             }
             Widgets.A_UNDO -> {
-                val last = prefs.getString("last", null)
+                // Steps back one widget tap per press, as many times as you like (today's taps only).
+                val last = Widgets.pop(ctx)
                 when {
-                    last == "water" -> { Store.addWater(ctx, -1); toast(ctx, "Undid last water") }
+                    last == "water" -> {
+                        Store.addWater(ctx, -1)
+                        toast(ctx, "Undid water · ${Store.now.today.water} of ${Store.now.settings.waterGoal}")
+                    }
                     last != null && last.startsWith("min:") -> {
                         val type = last.removePrefix("min:")
                         Store.addQuickMinutes(ctx, type, -10)
                         toast(ctx, "Removed 10 min ${WorkoutType.label(type)}")
                     }
-                    else -> toast(ctx, "Nothing to undo")
+                    else -> toast(ctx, "Nothing left to undo today")
                 }
-                prefs.edit().remove("last").apply()
             }
             else -> return
         }
@@ -74,12 +72,33 @@ class TodayWidget : AppWidgetProvider() {
 
 object Widgets {
     const val A_WATER = "com.extracal.widget.WATER"
-    const val A_WATER_MINUS = "com.extracal.widget.WATER_MINUS"
     const val A_ADD10 = "com.extracal.widget.ADD10"
     const val A_UNDO = "com.extracal.widget.UNDO"
     const val X_TYPE = "type"
 
     private var lastStepsRefresh = 0L
+
+    /** Today's widget taps, newest last, so Undo can walk back through all of them. */
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("extracal_widget", Context.MODE_PRIVATE)
+
+    private fun stack(ctx: Context): MutableList<String> {
+        val p = prefs(ctx)
+        if (p.getString("stack_day", null) != Day.today().toString()) return mutableListOf()
+        return p.getString("stack", "")!!.split(";").filter { it.isNotBlank() }.toMutableList()
+    }
+
+    private fun save(ctx: Context, list: List<String>) {
+        prefs(ctx).edit().putString("stack_day", Day.today().toString()).putString("stack", list.takeLast(200).joinToString(";")).apply()
+    }
+
+    fun push(ctx: Context, action: String) = save(ctx, stack(ctx).also { it.add(action) })
+
+    fun pop(ctx: Context): String? {
+        val list = stack(ctx)
+        val last = list.removeLastOrNull()
+        save(ctx, list)
+        return last
+    }
 
     /** Called by the pedometer: redraws at most every 30 seconds. */
     fun refreshForSteps(ctx: Context) {
@@ -165,7 +184,6 @@ object Widgets {
         rv.setOnClickPendingIntent(R.id.tile_extra, open(ctx, 711, "add"))
         rv.setOnClickPendingIntent(R.id.b_extra, open(ctx, 701, "add"))
         rv.setOnClickPendingIntent(R.id.b_water, broadcast(ctx, A_WATER, 702))
-        rv.setOnClickPendingIntent(R.id.b_water_minus, broadcast(ctx, A_WATER_MINUS, 712))
         rv.setOnClickPendingIntent(R.id.b_undo, broadcast(ctx, A_UNDO, 713))
         rv.setOnClickPendingIntent(R.id.b_sports, broadcast(ctx, A_ADD10, 703, WorkoutType.SPORTS))
         rv.setOnClickPendingIntent(R.id.b_walk, broadcast(ctx, A_ADD10, 704, WorkoutType.WALKING))
