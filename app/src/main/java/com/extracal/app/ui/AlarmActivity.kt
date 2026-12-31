@@ -64,7 +64,7 @@ class AlarmActivity : ComponentActivity() {
         enableEdgeToEdge()
         Store.init(this)
         read(intent)
-        setContent { ExtraCalTheme { AlarmPage() } }
+        setContent { ExtraCalTheme(Store.now.settings.theme) { AlarmPage() } }
     }
 
     override fun onNewIntent(intent: Intent) {

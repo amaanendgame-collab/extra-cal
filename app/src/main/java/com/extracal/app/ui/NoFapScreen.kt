@@ -107,7 +107,7 @@ fun NoFapScreen(s: AppState) {
                         val on = d == sel
                         Column(
                             Modifier.width(54.dp).clip(RoundedCornerShape(12.dp))
-                                .background(if (on) C.Text else C.Bg)
+                                .background(if (on) C.Red else C.Bg)
                                 .clickable { sel = d }.padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {

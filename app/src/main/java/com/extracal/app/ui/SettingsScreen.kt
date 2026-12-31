@@ -99,6 +99,17 @@ fun SettingsScreen(s: AppState, onBack: () -> Unit) {
                     style = T.Small, modifier = Modifier.padding(16.dp))
             }
 
+            // ---------- appearance ----------
+            Card(Modifier.fillMaxWidth()) {
+                Text("Appearance", style = T.H2.copy(fontSize = 16.sp))
+                Text("Dark mode for the app. The widget follows your phone's setting.", style = T.Small)
+                Spacer(Modifier.height(12.dp))
+                val modes = listOf("system", "light", "dark")
+                Segmented(listOf("System", "Light", "Dark"), modes.indexOf(s.settings.theme).coerceAtLeast(0)) { i ->
+                    Store.updateSettings(ctx) { it.copy(theme = modes[i]) }
+                }
+            }
+
             // ---------- body ----------
             Card(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

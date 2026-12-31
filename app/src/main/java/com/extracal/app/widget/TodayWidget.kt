@@ -6,12 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
-import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
 import com.extracal.app.R
 import com.extracal.app.data.Calc
+import com.extracal.app.data.Day
 import com.extracal.app.data.Fmt
 import com.extracal.app.data.Steps
 import com.extracal.app.data.Store
@@ -19,8 +18,9 @@ import com.extracal.app.data.WorkoutType
 import com.extracal.app.ui.MainActivity
 
 /**
- * Home-screen widget: today's steps (or km), water, active time and extra kcal, with buttons for
- * +Water, a live timer for Sports / Walk-Run / Lifting, and +Extra (opens the add screen).
+ * Home-screen widget (4×3): today's steps or km, water, active time and extra kcal with progress bars;
+ * +10 min buttons for Sports / Walk-Run / Lifting; +/− water, undo, and +Extra (opens the add screen).
+ * Light/dark follows the phone's setting through the values-night colours.
  */
 class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
@@ -31,27 +31,37 @@ class TodayWidget : AppWidgetProvider() {
         super.onReceive(ctx, intent)
         Store.init(ctx)
         Steps.init(ctx)
+        val prefs = ctx.getSharedPreferences("extracal_widget", Context.MODE_PRIVATE)
         when (intent.action) {
             Widgets.A_WATER -> {
                 Store.addWater(ctx, 1)
-                toast(ctx, "Water logged · ${Store.now.today.water} of ${Store.now.settings.waterGoal}")
+                prefs.edit().putString("last", "water").apply()
+                toast(ctx, "Water · ${Store.now.today.water} of ${Store.now.settings.waterGoal}")
             }
-            Widgets.A_START -> {
+            Widgets.A_WATER_MINUS -> {
+                Store.addWater(ctx, -1)
+                prefs.edit().remove("last").apply()
+            }
+            Widgets.A_ADD10 -> {
                 val type = intent.getStringExtra(Widgets.X_TYPE) ?: WorkoutType.SPORTS
-                if (Store.now.timer == null) {
-                    Store.startTimer(ctx, type, 1, "")
-                    toast(ctx, "${WorkoutType.label(type)} timer started")
-                }
+                Store.addQuickMinutes(ctx, type, 10)
+                prefs.edit().putString("last", "min:$type").apply()
+                val total = Store.now.today.workouts.filter { it.type == type }.sumOf { it.minutes }
+                toast(ctx, "+10 min ${WorkoutType.label(type)} · ${Fmt.duration(total)} today")
             }
-            Widgets.A_STOP -> {
-                val t = Store.now.timer
-                if (t != null) {
-                    val min = ((System.currentTimeMillis() - t.startedAt) / 60_000L).toInt().coerceAtLeast(1)
-                    Store.addWorkout(ctx, t.type, t.label, min, t.intensity)
-                    toast(ctx, "Saved ${WorkoutType.label(t.type)} · ${Fmt.duration(min)}")
+            Widgets.A_UNDO -> {
+                val last = prefs.getString("last", null)
+                when {
+                    last == "water" -> { Store.addWater(ctx, -1); toast(ctx, "Undid last water") }
+                    last != null && last.startsWith("min:") -> {
+                        val type = last.removePrefix("min:")
+                        Store.addQuickMinutes(ctx, type, -10)
+                        toast(ctx, "Removed 10 min ${WorkoutType.label(type)}")
+                    }
+                    else -> toast(ctx, "Nothing to undo")
                 }
+                prefs.edit().remove("last").apply()
             }
-            Widgets.A_CANCEL -> Store.cancelTimer(ctx)
             else -> return
         }
         Widgets.refresh(ctx)
@@ -64,9 +74,9 @@ class TodayWidget : AppWidgetProvider() {
 
 object Widgets {
     const val A_WATER = "com.extracal.widget.WATER"
-    const val A_START = "com.extracal.widget.START"
-    const val A_STOP = "com.extracal.widget.STOP"
-    const val A_CANCEL = "com.extracal.widget.CANCEL"
+    const val A_WATER_MINUS = "com.extracal.widget.WATER_MINUS"
+    const val A_ADD10 = "com.extracal.widget.ADD10"
+    const val A_UNDO = "com.extracal.widget.UNDO"
     const val X_TYPE = "type"
 
     private var lastStepsRefresh = 0L
@@ -94,11 +104,14 @@ object Widgets {
         return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun open(ctx: Context, code: Int, route: String?): PendingIntent {
+    private fun open(ctx: Context, code: Int, route: String?, tab: String? = null): PendingIntent {
         val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (route != null) i.putExtra(MainActivity.EXTRA_ROUTE, route)
+        if (tab != null) i.putExtra(MainActivity.EXTRA_TAB, tab)
         return PendingIntent.getActivity(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
+
+    private fun pct(v: Int, goal: Int) = if (goal <= 0) 0 else (v * 100 / goal).coerceIn(0, 100)
 
     fun build(ctx: Context): RemoteViews {
         Store.init(ctx)
@@ -108,41 +121,55 @@ object Widgets {
         val steps = Steps.today()
         val rv = RemoteViews(ctx.packageName, R.layout.widget_today)
 
-        rv.setTextViewText(R.id.w_day, if (s.settings.onboarded) "Day ${s.dayNumber()}" else "Tap to set up")
-        if (s.settings.showDistance) {
-            rv.setTextViewText(R.id.v_steps, Fmt.km(Calc.km(steps, s.profile.heightCm)))
-            rv.setTextViewText(R.id.l_steps, "km")
-        } else {
-            rv.setTextViewText(R.id.v_steps, if (steps >= 10_000) "${Fmt.one(steps / 1000.0)}k" else Fmt.int(steps))
-            rv.setTextViewText(R.id.l_steps, "steps")
-        }
-        rv.setTextViewText(R.id.v_water, "${day.water}/${s.settings.waterGoal}")
-        rv.setTextViewText(R.id.v_active, Fmt.duration(day.activeMinutes).replace(" min", "m"))
-        rv.setTextViewText(R.id.v_extra, Fmt.int(day.extraKcal))
-        rv.setTextViewText(R.id.l_extra, "of ${s.settings.budget} kcal")
-        rv.setTextColor(R.id.v_extra, if (day.extraKcal > s.settings.budget) 0xFFB81B2B.toInt() else 0xFFE23744.toInt())
+        rv.setTextViewText(R.id.w_day,
+            if (s.settings.onboarded) "${Fmt.dayFull(Day.today())} · Day ${s.dayNumber()}" else "Tap to set up Extra Cal")
 
-        rv.setOnClickPendingIntent(R.id.w_header, open(ctx, 700, null))
+        // status pill
+        val over = day.extraKcal > s.settings.budget
+        val (statusText, statusBg, statusColor) = when {
+            over -> Triple("${Fmt.int(day.extraKcal - s.settings.budget)} over", R.drawable.w_tile_red, R.color.w_red)
+            steps >= s.settings.stepGoal -> Triple("Step goal ✓", R.drawable.w_tile_green, R.color.w_green)
+            else -> Triple("${Fmt.int(s.settings.budget - day.extraKcal)} kcal left", R.drawable.w_tile_green, R.color.w_green)
+        }
+        rv.setTextViewText(R.id.w_status, statusText)
+        rv.setInt(R.id.w_status, "setBackgroundResource", statusBg)
+        rv.setTextColor(R.id.w_status, ctx.getColor(statusColor))
+
+        // tiles
+        if (s.settings.showDistance) {
+            rv.setTextViewText(R.id.l_steps, "KM")
+            rv.setTextViewText(R.id.v_steps, Fmt.km(Calc.km(steps, s.profile.heightCm)))
+        } else {
+            rv.setTextViewText(R.id.l_steps, "STEPS")
+            rv.setTextViewText(R.id.v_steps, if (steps >= 10_000) "${Fmt.one(steps / 1000.0)}k" else Fmt.int(steps))
+        }
+        rv.setProgressBar(R.id.p_steps, 100, pct(steps, s.settings.stepGoal), false)
+        rv.setTextViewText(R.id.v_water, "${day.water}/${s.settings.waterGoal}")
+        rv.setProgressBar(R.id.p_water, 100, pct(day.water, s.settings.waterGoal), false)
+        rv.setTextViewText(R.id.v_active, Fmt.duration(day.activeMinutes).replace(" min", "m"))
+        rv.setProgressBar(R.id.p_active, 100, pct(day.activeMinutes, 60), false)
+        rv.setTextViewText(R.id.v_extra, Fmt.int(day.extraKcal))
+        rv.setTextViewText(R.id.l_extra, "EXTRA / ${s.settings.budget}")
+        rv.setProgressBar(R.id.p_extra, 100, pct(day.extraKcal, s.settings.budget), false)
+
+        // +10 min buttons show today's total for each activity
+        fun mins(t: String) = day.workouts.filter { it.type == t }.sumOf { it.minutes }
+        rv.setTextViewText(R.id.n_sports, "Sports · ${Fmt.duration(mins(WorkoutType.SPORTS)).replace(" min", "m")}")
+        rv.setTextViewText(R.id.n_walk, "Walk/Run · ${Fmt.duration(mins(WorkoutType.WALKING)).replace(" min", "m")}")
+        rv.setTextViewText(R.id.n_lift, "Lifting · ${Fmt.duration(mins(WorkoutType.LIFTING)).replace(" min", "m")}")
+
+        rv.setOnClickPendingIntent(R.id.w_header, open(ctx, 700, null, "today"))
+        rv.setOnClickPendingIntent(R.id.tile_steps, open(ctx, 708, null, "activity"))
+        rv.setOnClickPendingIntent(R.id.tile_active, open(ctx, 709, null, "activity"))
+        rv.setOnClickPendingIntent(R.id.tile_water, broadcast(ctx, A_WATER, 710))
+        rv.setOnClickPendingIntent(R.id.tile_extra, open(ctx, 711, "add"))
         rv.setOnClickPendingIntent(R.id.b_extra, open(ctx, 701, "add"))
         rv.setOnClickPendingIntent(R.id.b_water, broadcast(ctx, A_WATER, 702))
-        rv.setOnClickPendingIntent(R.id.b_sports, broadcast(ctx, A_START, 703, WorkoutType.SPORTS))
-        rv.setOnClickPendingIntent(R.id.b_walk, broadcast(ctx, A_START, 704, WorkoutType.WALKING))
-        rv.setOnClickPendingIntent(R.id.b_lift, broadcast(ctx, A_START, 705, WorkoutType.LIFTING))
-        rv.setOnClickPendingIntent(R.id.b_stop, broadcast(ctx, A_STOP, 706))
-        rv.setOnClickPendingIntent(R.id.b_cancel, broadcast(ctx, A_CANCEL, 707))
-
-        val t = s.timer
-        if (t != null) {
-            rv.setViewVisibility(R.id.row_buttons, View.GONE)
-            rv.setViewVisibility(R.id.row_timer, View.VISIBLE)
-            rv.setTextViewText(R.id.t_label, WorkoutType.label(t.type))
-            val base = SystemClock.elapsedRealtime() - (System.currentTimeMillis() - t.startedAt)
-            rv.setChronometer(R.id.t_chrono, base, null, true)
-        } else {
-            rv.setViewVisibility(R.id.row_buttons, View.VISIBLE)
-            rv.setViewVisibility(R.id.row_timer, View.GONE)
-            rv.setChronometer(R.id.t_chrono, SystemClock.elapsedRealtime(), null, false)
-        }
+        rv.setOnClickPendingIntent(R.id.b_water_minus, broadcast(ctx, A_WATER_MINUS, 712))
+        rv.setOnClickPendingIntent(R.id.b_undo, broadcast(ctx, A_UNDO, 713))
+        rv.setOnClickPendingIntent(R.id.b_sports, broadcast(ctx, A_ADD10, 703, WorkoutType.SPORTS))
+        rv.setOnClickPendingIntent(R.id.b_walk, broadcast(ctx, A_ADD10, 704, WorkoutType.WALKING))
+        rv.setOnClickPendingIntent(R.id.b_lift, broadcast(ctx, A_ADD10, 705, WorkoutType.LIFTING))
         return rv
     }
 }

@@ -103,7 +103,7 @@ fun CheckinScreen(s: AppState, date: String, steps: Int, onDone: () -> Unit) {
                             ) {
                                 if (path.isBlank()) {
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                                        IconCircle(Icons.Rounded.CameraAlt, C.Red, Color.White, 52.dp, 24.dp)
+                                        IconCircle(Icons.Rounded.CameraAlt, C.Red, C.Card, 52.dp, 24.dp)
                                         Spacer(Modifier.height(8.dp))
                                         Text(l, style = T.Body.copy(color = C.Red))
                                         Text("Tap to shoot / upload", style = T.Small.copy(fontSize = 11.sp))

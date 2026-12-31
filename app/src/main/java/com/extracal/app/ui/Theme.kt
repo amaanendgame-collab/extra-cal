@@ -16,6 +16,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -45,25 +49,29 @@ import com.extracal.app.data.Photos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Zomato-style palette, same as the Figma file. */
+/** Zomato-style palette, same as the Figma file. Switches between light and dark with [dark]. */
 object C {
-    val Red = Color(0xFFE23744)
-    val RedDark = Color(0xFFB81B2B)
-    val RedTint = Color(0xFFFDECEE)
-    val Text = Color(0xFF1C1C1C)
-    val Text2 = Color(0xFF696969)
-    val Text3 = Color(0xFF9C9C9C)
-    val Bg = Color(0xFFF4F5F7)
-    val Card = Color.White
-    val Border = Color(0xFFE8E8E8)
-    val Green = Color(0xFF24963F)
-    val GreenTint = Color(0xFFE9F6EC)
-    val Water = Color(0xFF2F80ED)
-    val WaterTint = Color(0xFFEAF2FD)
-    val Orange = Color(0xFFF2994A)
-    val OrangeTint = Color(0xFFFEF3E8)
-    val Purple = Color(0xFF7B61FF)
-    val PurpleTint = Color(0xFFF0EDFF)
+    /** Set by [ExtraCalTheme]; reading any colour below inside a composable redraws it when this changes. */
+    var dark by mutableStateOf(false)
+    private fun c(light: Long, night: Long) = Color(if (dark) night else light)
+
+    val Red get() = c(0xFFE23744, 0xFFEF4F5C)
+    val RedDark get() = c(0xFFB81B2B, 0xFF9E1626)
+    val RedTint get() = c(0xFFFDECEE, 0xFF3A1A1F)
+    val Text get() = c(0xFF1C1C1C, 0xFFF2F2F4)
+    val Text2 get() = c(0xFF696969, 0xFFA9A9B1)
+    val Text3 get() = c(0xFF9C9C9C, 0xFF74747C)
+    val Bg get() = c(0xFFF4F5F7, 0xFF111114)
+    val Card get() = c(0xFFFFFFFF, 0xFF1D1D22)
+    val Border get() = c(0xFFE8E8E8, 0xFF2D2D34)
+    val Green get() = c(0xFF24963F, 0xFF3CC35F)
+    val GreenTint get() = c(0xFFE9F6EC, 0xFF14301D)
+    val Water get() = c(0xFF2F80ED, 0xFF5B9CF2)
+    val WaterTint get() = c(0xFFEAF2FD, 0xFF15263F)
+    val Orange get() = c(0xFFF2994A, 0xFFF5A75F)
+    val OrangeTint get() = c(0xFFFEF3E8, 0xFF392815)
+    val Purple get() = c(0xFF7B61FF, 0xFF9C87FF)
+    val PurpleTint get() = c(0xFFF0EDFF, 0xFF241F40)
 }
 
 val DmSans = FontFamily(
@@ -78,22 +86,30 @@ val DmSans = FontFamily(
 object T {
     private fun s(size: Int, w: FontWeight, color: Color = C.Text, lh: Int = size + 6) =
         TextStyle(fontFamily = DmSans, fontWeight = w, fontSize = size.sp, lineHeight = lh.sp, color = color)
-    val Huge = s(48, FontWeight.ExtraBold, C.Text, 52)
-    val Big = s(30, FontWeight.ExtraBold, C.Text, 34)
-    val H1 = s(22, FontWeight.ExtraBold)
-    val H2 = s(17, FontWeight.Bold)
-    val Body = s(15, FontWeight.SemiBold)
-    val BodyReg = s(14, FontWeight.Normal, C.Text, 20)
-    val Small = s(12, FontWeight.Normal, C.Text2, 16)
-    val SmallBold = s(12, FontWeight.SemiBold, C.Text2, 16)
-    val Tiny = s(10, FontWeight.Bold, C.Text3, 13)
-    val Overline = TextStyle(fontFamily = DmSans, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp, color = C.Text3)
+    val Huge get() = s(48, FontWeight.ExtraBold, C.Text, 52)
+    val Big get() = s(30, FontWeight.ExtraBold, C.Text, 34)
+    val H1 get() = s(22, FontWeight.ExtraBold)
+    val H2 get() = s(17, FontWeight.Bold)
+    val Body get() = s(15, FontWeight.SemiBold)
+    val BodyReg get() = s(14, FontWeight.Normal, C.Text, 20)
+    val Small get() = s(12, FontWeight.Normal, C.Text2, 16)
+    val SmallBold get() = s(12, FontWeight.SemiBold, C.Text2, 16)
+    val Tiny get() = s(10, FontWeight.Bold, C.Text3, 13)
+    val Overline get() = TextStyle(fontFamily = DmSans, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp, color = C.Text3)
 }
 
 @Composable
-fun ExtraCalTheme(content: @Composable () -> Unit) {
+fun ExtraCalTheme(mode: String = "system", content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme()
+    }
+    C.dark = dark
     MaterialTheme(
-        colorScheme = lightColorScheme(primary = C.Red, onPrimary = Color.White, background = C.Bg, surface = C.Card,
+        colorScheme = if (dark) darkColorScheme(primary = C.Red, onPrimary = Color.White, background = C.Bg, surface = C.Card,
+            onSurface = C.Text, secondary = C.Red)
+        else lightColorScheme(primary = C.Red, onPrimary = Color.White, background = C.Bg, surface = C.Card,
             onSurface = C.Text, secondary = C.Red),
         content = content
     )
@@ -191,7 +207,7 @@ fun AddButton(label: String = "ADD", onClick: () -> Unit) {
         Modifier
             .shadow(2.dp, RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.White)
+            .background(C.Card)
             .border(1.dp, C.Red, RoundedCornerShape(8.dp))
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 8.dp),

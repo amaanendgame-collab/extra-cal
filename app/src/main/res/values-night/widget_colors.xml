@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#FF1D1D22</color>
+    <color name="w_text">#FFF2F2F4</color>
+    <color name="w_text2">#FFA0A0A8</color>
+    <color name="w_red">#FFEF4F5C</color>
+    <color name="w_red_tint">#FF3A1A1F</color>
+    <color name="w_green">#FF3CC35F</color>
+    <color name="w_green_tint">#FF14301D</color>
+    <color name="w_water">#FF5B9CF2</color>
+    <color name="w_water_tint">#FF15263F</color>
+    <color name="w_purple">#FF9C87FF</color>
+    <color name="w_purple_tint">#FF241F40</color>
+    <color name="w_orange">#FFF5A75F</color>
+    <color name="w_orange_tint">#FF392815</color>
+    <color name="w_grey">#FF2A2A31</color>
+    <color name="w_track">#33FFFFFF</color>
+    <color name="w_on">#FFFFFFFF</color>
+</resources>

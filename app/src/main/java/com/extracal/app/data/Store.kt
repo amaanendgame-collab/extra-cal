@@ -110,6 +110,22 @@ object Store {
         s.editDay(todayKey()) { it.copy(workouts = it.workouts + w) }.copy(timer = null)
     }
 
+    /** Widget "+10 min" buttons: adds to one running total per activity for today (negative minutes undo). */
+    fun addQuickMinutes(ctx: Context, type: String, minutes: Int) = update(ctx) { s ->
+        val d = s.today
+        val w = s.currentWeight
+        val now = System.currentTimeMillis()
+        val existing = d.workouts.firstOrNull { it.id.startsWith("q_") && it.type == type }
+        val list = if (existing != null) {
+            d.workouts.map {
+                if (it.id != existing.id) it
+                else { val m = (it.minutes + minutes).coerceAtLeast(0); it.copy(minutes = m, kcal = Calc.workoutKcal(type, it.intensity, m, w), time = now) }
+            }.filter { it.minutes > 0 }
+        } else if (minutes > 0) d.workouts + Workout("q_" + newId(), type, "", minutes, 1, Calc.workoutKcal(type, 1, minutes, w), now)
+        else d.workouts
+        s.withDay(d.copy(workouts = list))
+    }
+
     fun removeWorkout(ctx: Context, date: String, id: String) = update(ctx) { s ->
         s.editDay(date) { d -> d.copy(workouts = d.workouts.filter { it.id != id }) }
     }
@@ -154,7 +170,7 @@ object Store {
             .put("goalWeight", p.goalWeight).put("startDate", p.startDate))
         o.put("settings", JSONObject().put("onboarded", st.onboarded).put("budget", st.budget).put("stepGoal", st.stepGoal)
             .put("waterGoal", st.waterGoal).put("waterOn", st.waterOn).put("waterHours", JSONArray(st.waterHours))
-            .put("alarmOn", st.alarmOn).put("showDistance", st.showDistance).put("pedometerOn", st.pedometerOn))
+            .put("alarmOn", st.alarmOn).put("showDistance", st.showDistance).put("pedometerOn", st.pedometerOn).put("theme", st.theme))
         o.put("foods", JSONArray().apply {
             s.foods.forEach { f ->
                 put(JSONObject().put("id", f.id).put("name", f.name).put("brand", f.brand).put("servingLabel", f.servingLabel)
@@ -219,7 +235,8 @@ object Store {
             waterHours = if (st.has("waterHours")) st.optJSONArray("waterHours").ints() else ds.waterHours,
             alarmOn = st.optBoolean("alarmOn", true),
             showDistance = st.optBoolean("showDistance", false),
-            pedometerOn = st.optBoolean("pedometerOn", true)
+            pedometerOn = st.optBoolean("pedometerOn", true),
+            theme = st.str("theme", "system")
         )
         val foods = o.optJSONArray("foods").map { f ->
             Food(

@@ -23,7 +23,8 @@ data class Settings(
     val waterHours: List<Int> = WATER_HOURS,  // which of the 6 reminders are on
     val alarmOn: Boolean = true,              // 12 AM "file today" alarm
     val showDistance: Boolean = false,        // steps ⇄ distance toggle
-    val pedometerOn: Boolean = true
+    val pedometerOn: Boolean = true,
+    val theme: String = "system"             // system, light or dark
 ) {
     companion object {
         /** 12 PM, 3 PM, 6 PM, 9 PM, 12 AM, 3 AM */

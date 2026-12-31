@@ -191,7 +191,7 @@ fun AnalyticsScreen(s: AppState, todaySteps: Int) {
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.RedTint).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            IconCircle(Icons.Rounded.LocalFireDepartment, C.Red, Color.White, 32.dp, 16.dp)
+                            IconCircle(Icons.Rounded.LocalFireDepartment, C.Red, C.Card, 32.dp, 16.dp)
                             Spacer(Modifier.width(10.dp))
                             Text("$name is your #1 extra. Halving the portion would save about ${Fmt.int(kcal / 2)} kcal over this period.",
                                 style = T.Small.copy(color = C.Text))

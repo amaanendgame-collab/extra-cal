@@ -31,6 +31,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.extracal.app.data.Steps
 import com.extracal.app.data.Store
 import com.extracal.app.steps.StepService
@@ -53,7 +55,18 @@ class MainActivity : ComponentActivity() {
         Store.init(this)
         Steps.init(this)
         pending.value = intent
-        setContent { ExtraCalTheme { Root(pending) } }
+        setContent {
+            val st by Store.state.collectAsState()
+            ExtraCalTheme(st.settings.theme) {
+                val view = LocalView.current
+                SideEffect {
+                    val c = WindowCompat.getInsetsController(window, view)
+                    c.isAppearanceLightStatusBars = !C.dark
+                    c.isAppearanceLightNavigationBars = !C.dark
+                }
+                Root(pending)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
