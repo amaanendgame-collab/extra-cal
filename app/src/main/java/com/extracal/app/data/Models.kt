@@ -96,7 +96,8 @@ data class DayLog(
     val photos: List<String> = emptyList(),   // [front, side] file paths ("" = empty slot)
     val mood: String? = null,
     val note: String = "",
-    val filed: Boolean = false
+    val filed: Boolean = false,
+    val fap: Int? = null                      // NoFap: null = not answered, 0 = no, n = times
 ) {
     val extraKcal: Int get() = extras.sumOf { it.kcal }
     val activeMinutes: Int get() = workouts.sumOf { it.minutes }

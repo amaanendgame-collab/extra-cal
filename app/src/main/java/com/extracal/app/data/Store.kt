@@ -121,11 +121,15 @@ object Store {
     fun cancelTimer(ctx: Context) = update(ctx) { it.copy(timer = null) }
 
     // ---------------- journal / check-in ----------------
-    fun saveCheckin(ctx: Context, date: String, weight: Double?, photos: List<String>, mood: String?, note: String) = update(ctx) { s ->
+    fun setFap(ctx: Context, date: String, times: Int?) = update(ctx) { s ->
+        s.editDay(date) { it.copy(fap = times?.coerceIn(0, 20)) }
+    }
+
+    fun saveCheckin(ctx: Context, date: String, weight: Double?, photos: List<String>, mood: String?, note: String, fap: Int?) = update(ctx) { s ->
         val old = s.day(date)
         // delete photo files that were replaced
         old.photos.filter { it.isNotBlank() && it !in photos }.forEach { File(it).delete() }
-        s.withDay(old.copy(weight = weight, photos = photos, mood = mood, note = note.trim(), filed = true))
+        s.withDay(old.copy(weight = weight, photos = photos, mood = mood, note = note.trim(), filed = true, fap = fap))
     }
 
     // ---------------- reset ----------------
@@ -163,6 +167,7 @@ object Store {
             s.days.values.forEach { d ->
                 put(JSONObject().put("date", d.date).put("water", d.water).put("weight", d.weight ?: JSONObject.NULL)
                     .put("photos", JSONArray(d.photos)).put("mood", d.mood ?: JSONObject.NULL).put("note", d.note).put("filed", d.filed)
+                    .put("fap", d.fap ?: JSONObject.NULL)
                     .put("extras", JSONArray().apply {
                         d.extras.forEach { e ->
                             put(JSONObject().put("id", e.id).put("foodId", e.foodId ?: JSONObject.NULL).put("name", e.name)
@@ -233,6 +238,7 @@ object Store {
                 mood = d.strOrNull("mood"),
                 note = d.str("note"),
                 filed = d.optBoolean("filed", false),
+                fap = if (d.has("fap") && !d.isNull("fap")) d.getInt("fap") else null,
                 extras = d.optJSONArray("extras").map { e ->
                     Extra(e.str("id"), e.strOrNull("foodId"), e.str("name"), e.str("detail"), e.optInt("kcal", 0), e.optLong("time", 0L))
                 },

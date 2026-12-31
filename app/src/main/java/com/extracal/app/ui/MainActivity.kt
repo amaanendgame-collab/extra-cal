@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -110,6 +111,7 @@ private fun Main(s: com.extracal.app.data.AppState, tick: Long, pending: Mutable
                 Box(Modifier.weight(1f)) {
                     when (tab) {
                         "activity" -> ActivityScreen(s, steps)
+                        "nofap" -> NoFapScreen(s)
                         "journal" -> JournalScreen(s, onCheckin = { route = Route.Checkin(it) })
                         "analytics" -> AnalyticsScreen(s, steps)
                         else -> TodayScreen(s, steps,
@@ -131,6 +133,7 @@ private fun BottomNav(tab: String, onTab: (String) -> Unit) {
         Triple("today", "Today", Icons.Rounded.Home),
         Triple("activity", "Activity", Icons.AutoMirrored.Rounded.DirectionsWalk),
         Triple("journal", "Journal", Icons.Rounded.PhotoLibrary),
+        Triple("nofap", "NoFap", Icons.Rounded.SelfImprovement),
         Triple("analytics", "Analytics", Icons.Rounded.BarChart)
     )
     Column(Modifier.fillMaxWidth().background(C.Card)) {

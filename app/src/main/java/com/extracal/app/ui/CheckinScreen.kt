@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.extracal.app.data.AppState
 import com.extracal.app.data.Calc
 import com.extracal.app.data.Fmt
+import com.extracal.app.data.NoFap
 import com.extracal.app.data.Photos
 import com.extracal.app.data.Store
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ fun CheckinScreen(s: AppState, date: String, steps: Int, onDone: () -> Unit) {
     var photos by remember(date) { mutableStateOf(listOf(day.photo(0) ?: "", day.photo(1) ?: "")) }
     var mood by remember(date) { mutableStateOf(day.mood) }
     var note by remember(date) { mutableStateOf(day.note) }
+    var fap by remember(date) { mutableStateOf(day.fap) }
     var picking by remember { mutableStateOf<Int?>(null) }   // which slot is choosing camera/gallery
     var target by remember { mutableStateOf(0) }
 
@@ -159,13 +161,21 @@ fun CheckinScreen(s: AppState, date: String, steps: Int, onDone: () -> Unit) {
                 }
 
                 Card(Modifier.fillMaxWidth()) {
+                    Text("NoFap", style = T.H2)
+                    val gap = NoFap.gapBefore(s, d)
+                    Text(gap?.let { "$it day${if (it == 1) "" else "s"} since the last time · goal ${NoFap.GAP}+" } ?: "Goal: at least ${NoFap.GAP} days between", style = T.Small)
+                    Spacer(Modifier.height(10.dp))
+                    FapPicker(fap, gap) { fap = it }
+                }
+
+                Card(Modifier.fillMaxWidth()) {
                     Text("Notes", style = T.H2)
                     Spacer(Modifier.height(10.dp))
                     Field(note, { note = it }, "Wins, cravings, what triggered the extras…", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70)
                 }
 
                 PrimaryButton("Save Day ${s.dayNumber(d)}", Modifier.fillMaxWidth()) {
-                    Store.saveCheckin(ctx, date, weight, photos, mood, note)
+                    Store.saveCheckin(ctx, date, weight, photos, mood, note, fap)
                     Toast.makeText(ctx, "Day ${s.dayNumber(d)} saved", Toast.LENGTH_SHORT).show()
                     onDone()
                 }
