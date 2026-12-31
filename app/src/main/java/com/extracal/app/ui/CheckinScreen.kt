@@ -61,7 +61,7 @@ fun CheckinScreen(s: AppState, date: String, steps: Int, onDone: () -> Unit) {
 
     fun importUri(uri: android.net.Uri, slot: Int) {
         scope.launch {
-            val path = withContext(Dispatchers.IO) { Photos.import(ctx, uri, if (slot == 0) "front" else "side") }
+            val path = withContext(Dispatchers.IO) { Photos.import(ctx, uri, if (slot == 0) "p1" else "p2") }
             if (path != null) setPhoto(slot, path) else Toast.makeText(ctx, "Couldn't read that photo", Toast.LENGTH_SHORT).show()
         }
     }
@@ -89,11 +89,10 @@ fun CheckinScreen(s: AppState, date: String, steps: Int, onDone: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Card(Modifier.fillMaxWidth()) {
-                    Text("Today's photo", style = T.H2)
-                    Text("Same spot, same light, same pose = honest comparisons.", style = T.Small)
+                    Text(if (date == com.extracal.app.data.Day.today().toString()) "Today's photos" else "Photos", style = T.H2)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("Front", "Side").forEachIndexed { i, l ->
+                        listOf("Photo 1", "Photo 2").forEachIndexed { i, l ->
                             val path = photos[i]
                             Box(
                                 Modifier.weight(1f).height(230.dp).clip(RoundedCornerShape(14.dp))
@@ -176,7 +175,7 @@ fun CheckinScreen(s: AppState, date: String, steps: Int, onDone: () -> Unit) {
 
         picking?.let { slot ->
             Sheet(onClose = { picking = null }) {
-                Text(if (slot == 0) "Front photo" else "Side photo", style = T.H2)
+                Text("Photo ${slot + 1}", style = T.H2)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton("Camera", Modifier.weight(1f), icon = Icons.Rounded.CameraAlt) {
                         target = slot; picking = null

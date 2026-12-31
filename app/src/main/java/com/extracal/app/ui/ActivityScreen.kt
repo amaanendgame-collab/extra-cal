@@ -160,7 +160,7 @@ fun ActivityScreen(s: AppState, steps: Int) {
                         IconCircle(icon, fg, bg, 44.dp, 22.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(if (w.label.isNotBlank()) "${w.label} · ${w.type.lowercase()}" else w.type, style = T.Body)
+                            Text(if (w.label.isNotBlank()) "${w.label} · ${WorkoutType.label(w.type).lowercase()}" else WorkoutType.label(w.type), style = T.Body)
                             Text("${Fmt.time(w.time)} · ${Fmt.duration(w.minutes)} · ${listOf("light", "moderate", "intense")[w.intensity.coerceIn(0, 2)]}", style = T.Small)
                         }
                         Text("${w.kcal} kcal", style = T.Body.copy(fontWeight = FontWeight.Bold))
@@ -232,7 +232,7 @@ private fun WorkoutLogger(s: AppState) {
     }
 
     Card(Modifier.fillMaxWidth(), padding = 16.dp) {
-        Segmented(WorkoutType.all, WorkoutType.all.indexOf(type)) { if (timer == null) type = WorkoutType.all[it] }
+        Segmented(WorkoutType.all.map { WorkoutType.label(it) }, WorkoutType.all.indexOf(type)) { if (timer == null) type = WorkoutType.all[it] }
         Spacer(Modifier.height(14.dp))
         if (type == WorkoutType.SPORTS) {
             Field(label, { label = it }, "Which sport? e.g. Badminton, Football", Modifier.fillMaxWidth())
@@ -246,7 +246,7 @@ private fun WorkoutLogger(s: AppState) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.RedTint).padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("LIVE · ${timer.type.uppercase()}", style = T.Overline.copy(color = C.Red))
+                Text("LIVE · ${WorkoutType.label(timer.type).uppercase()}", style = T.Overline.copy(color = C.Red))
                 Text(Fmt.clock(elapsed), style = T.Huge.copy(color = C.Red))
                 Text("Started ${Fmt.time(timer.startedAt)}", style = T.Small)
             }

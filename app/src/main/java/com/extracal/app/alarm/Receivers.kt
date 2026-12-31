@@ -29,7 +29,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 val date = intent.getStringExtra(AlarmScheduler.EXTRA_DATE) ?: Day.today().toString()
                 if (test || (s.settings.alarmOn && !s.day(date).filed)) AlarmService.start(ctx, date, test)
             }
-            Kind.KEEPALIVE -> StepService.ensure(ctx, flush = true)
+            Kind.KEEPALIVE -> {
+                StepService.ensure(ctx, flush = true)
+                com.extracal.app.widget.Widgets.refresh(ctx)   // also rolls the widget over to the new day
+            }
         }
         if (!test) AlarmScheduler.syncAll(ctx)
         StepService.ensure(ctx)

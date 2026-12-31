@@ -2,13 +2,16 @@ package com.extracal.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Person
@@ -19,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,10 +32,13 @@ import com.extracal.app.data.Day
 import com.extracal.app.data.DayLog
 import com.extracal.app.data.Fmt
 import com.extracal.app.data.Steps
+import android.app.DatePickerDialog
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun JournalScreen(s: AppState, onCheckin: (String) -> Unit) {
+    val ctx = LocalContext.current
     val today = Day.today()
     val p = s.profile
     val withPhotos = s.days.values.filter { it.hasPhoto }.sortedBy { it.date }
@@ -80,21 +87,46 @@ fun JournalScreen(s: AppState, onCheckin: (String) -> Unit) {
                 }
             }
 
-            // ---------- before / after ----------
+            // ---------- edit any day ----------
             Card(Modifier.fillMaxWidth()) {
-                val first = withPhotos.firstOrNull()
-                val last = withPhotos.lastOrNull()?.takeIf { it.date != first?.date }
-                val firstN = first?.let { s.dayNumber(LocalDate.parse(it.date)) } ?: 1
-                val lastN = last?.let { s.dayNumber(LocalDate.parse(it.date)) } ?: s.dayNumber()
-                Text("Day $firstN vs Day $lastN", style = T.H2)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BigPhoto(first, "Day $firstN" + (first?.weight?.let { " · ${Fmt.one(it)} kg" } ?: ""), Modifier.weight(1f).height(250.dp))
-                    BigPhoto(last, "Day $lastN" + (last?.weight?.let { " · ${Fmt.one(it)} kg" } ?: ""), Modifier.weight(1f).height(250.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Edit a day", style = T.H2)
+                        Text("Add or change photos, weight, mood and notes for any day", style = T.Small)
+                    }
+                    Row(
+                        Modifier.clip(RoundedCornerShape(10.dp)).background(C.RedTint).clickable {
+                            val start = LocalDate.parse(p.startDate)
+                            val pick = DatePickerDialog(ctx, { _, y, m, dd -> onCheckin(LocalDate.of(y, m + 1, dd).toString()) },
+                                today.year, today.monthValue - 1, today.dayOfMonth)
+                            pick.datePicker.maxDate = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            if (!start.isAfter(today)) pick.datePicker.minDate = start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            pick.show()
+                        }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.CalendarMonth, null, tint = C.Red, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Pick date", style = T.SmallBold.copy(color = C.Red))
+                    }
                 }
-                if (withPhotos.isEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text("Add a photo at tonight's 12 AM check-in. Same spot and pose each day makes this comparison honest.", style = T.Small)
+                Spacer(Modifier.height(12.dp))
+                val start = LocalDate.parse(p.startDate)
+                val recent = (0L..13L).map { today.minusDays(it) }.filter { !it.isBefore(start) }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    recent.forEach { d ->
+                        val log = s.day(d.toString())
+                        Column(
+                            Modifier.width(56.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (log.filed) C.RedTint else C.Bg)
+                                .clickable { onCheckin(d.toString()) }.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(if (d == today) "Today" else Fmt.wk(d), style = T.Tiny.copy(color = if (log.filed) C.Red else C.Text3))
+                            Text("${d.dayOfMonth}", style = T.H2.copy(color = if (log.filed) C.Red else C.Text))
+                            Text(if (log.filed) "✓ filed" else "Day ${s.dayNumber(d)}", style = T.Tiny.copy(fontSize = 9.sp, color = if (log.filed) C.Red else C.Text3))
+                        }
+                    }
                 }
             }
 
@@ -185,6 +217,8 @@ private fun EntryCard(s: AppState, d: DayLog, onClick: () -> Unit) {
                 val good = m == "Great" || m == "Okay"
                 Pill(m, if (good) C.GreenTint else C.RedTint, if (good) C.Green else C.Red)
             }
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Rounded.Edit, "Edit", tint = C.Text3, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.height(10.dp))
         val over = d.extraKcal > s.settings.budget
@@ -202,12 +236,10 @@ private fun EntryCard(s: AppState, d: DayLog, onClick: () -> Unit) {
         if (d.hasPhoto) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0 to "Front", 1 to "Side").forEach { (i, l) ->
+                listOf(0, 1).forEach { i ->
                     d.photo(i)?.let { path ->
-                        Box(Modifier.weight(1f).height(190.dp).clip(RoundedCornerShape(12.dp))) {
+                        Box(Modifier.weight(1f).height(220.dp).clip(RoundedCornerShape(12.dp))) {
                             PhotoBox(path, Modifier.fillMaxSize())
-                            Text(l, style = T.Tiny.copy(color = Color.White), modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                                .clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 3.dp))
                         }
                     }
                 }

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:id="@+id/w_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Extra Cal · Today"
+            android:textColor="#FFE23744"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/w_day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Day 1"
+            android:textColor="#FF9C9C9C"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/v_steps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="#FF24963F" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:id="@+id/l_steps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="steps" android:textColor="#FF696969" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/v_water" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0/6" android:textColor="#FF2F80ED" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="water" android:textColor="#FF696969" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/v_active" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0m" android:textColor="#FF7B61FF" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="active" android:textColor="#FF696969" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/v_extra" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="#FFE23744" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:id="@+id/l_extra" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="extra kcal" android:textColor="#FF696969" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Quick buttons -->
+    <LinearLayout
+        android:id="@+id/row_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <TextView android:id="@+id/b_water" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/widget_btn_water" android:gravity="center" android:paddingTop="9dp" android:paddingBottom="9dp" android:text="+ Water" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/b_sports" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/widget_btn_tint" android:gravity="center" android:paddingTop="9dp" android:paddingBottom="9dp" android:text="Sports" android:textColor="#FFE23744" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/b_walk" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/widget_btn_tint" android:gravity="center" android:paddingTop="9dp" android:paddingBottom="9dp" android:text="Walk/Run" android:textColor="#FFE23744" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/b_lift" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/widget_btn_tint" android:gravity="center" android:paddingTop="9dp" android:paddingBottom="9dp" android:text="Lifting" android:textColor="#FFE23744" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/b_extra" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/widget_btn_red" android:gravity="center" android:paddingTop="9dp" android:paddingBottom="9dp" android:text="+ Extra" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+
+    <!-- Shown while a workout timer is running -->
+    <LinearLayout
+        android:id="@+id/row_timer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_btn_tint"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone">
+        <TextView android:id="@+id/t_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lifting" android:textColor="#FFE23744" android:textSize="12sp" android:textStyle="bold" />
+        <Chronometer android:id="@+id/t_chrono" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textColor="#FFE23744" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/b_cancel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:background="@drawable/widget_btn_grey" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="Cancel" android:textColor="#FF696969" android:textSize="12sp" android:textStyle="bold" />
+        <TextView android:id="@+id/b_stop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/widget_btn_red" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="Stop &amp; save" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

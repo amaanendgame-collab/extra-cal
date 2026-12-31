@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
         const val EXTRA_CHECKIN = "checkin_date"
+        const val EXTRA_ROUTE = "route"
     }
 
     private val pending = mutableStateOf<Intent?>(null)
@@ -93,6 +94,7 @@ private fun Main(s: com.extracal.app.data.AppState, tick: Long, pending: Mutable
             val i = pending.value ?: return@LaunchedEffect
             i.getStringExtra(MainActivity.EXTRA_TAB)?.let { tab = it; route = null }
             i.getStringExtra(MainActivity.EXTRA_CHECKIN)?.let { route = Route.Checkin(it) }
+            if (i.getStringExtra(MainActivity.EXTRA_ROUTE) == "add") route = Route.AddExtra
             pending.value = null
         }
         BackHandler(route != null) { route = null }

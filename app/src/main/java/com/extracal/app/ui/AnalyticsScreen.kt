@@ -158,7 +158,7 @@ fun AnalyticsScreen(s: AppState, todaySteps: Int) {
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(10.dp).clip(CircleShape).background(colors[t] ?: C.Red))
                             Spacer(Modifier.width(8.dp))
-                            Text(t, style = T.BodyReg, modifier = Modifier.weight(1f))
+                            Text(WorkoutType.label(t), style = T.BodyReg, modifier = Modifier.weight(1f))
                             Text("${Fmt.duration(ws.sumOf { it.minutes })} · ${Fmt.int(ws.sumOf { it.kcal })} kcal", style = T.SmallBold)
                         }
                     }

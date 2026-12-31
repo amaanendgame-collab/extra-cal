@@ -70,6 +70,8 @@ object WorkoutType {
     const val WALKING = "Walking"
     const val LIFTING = "Lifting"
     val all = listOf(SPORTS, WALKING, LIFTING)
+    /** What the app shows for each type (walking also covers running). */
+    fun label(type: String): String = if (type == WALKING) "Walk / Run" else type
 }
 
 data class Workout(

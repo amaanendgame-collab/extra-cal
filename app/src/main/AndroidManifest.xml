@@ -73,6 +73,19 @@
             android:name=".alarm.WaterReceiver"
             android:exported="false" />
 
+        <!-- Home-screen widget -->
+        <receiver
+            android:name=".widget.TodayWidget"
+            android:exported="true"
+            android:label="Extra Cal · Today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
         <receiver
             android:name=".alarm.BootReceiver"
             android:exported="true">

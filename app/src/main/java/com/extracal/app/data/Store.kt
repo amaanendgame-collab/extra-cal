@@ -45,6 +45,7 @@ object Store {
         val app = ctx.applicationContext
         AlarmScheduler.syncAll(app)
         StepService.ensure(app)
+        com.extracal.app.widget.Widgets.refresh(app)
     }
 
     private fun save() {

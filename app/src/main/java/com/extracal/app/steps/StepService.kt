@@ -77,6 +77,7 @@ class StepService : Service(), SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type != Sensor.TYPE_STEP_COUNTER) return
         val steps = Steps.onSensor(this, event.values[0])
+        com.extracal.app.widget.Widgets.refreshForSteps(this)
         val now = System.currentTimeMillis()
         if (now - lastNotify > 4_000) {
             lastNotify = now
